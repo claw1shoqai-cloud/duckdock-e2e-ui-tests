@@ -48,18 +48,18 @@ jobs:
       - name: Configure EU super-user credentials
         working-directory: shoqai
         env:
-          SUPER_USER_EMAIL: ${{ secrets.SUPER_EU_USER_EMAIL }}
-          SUPER_USER_PASSWORD: ${{ secrets.SUPER_EU_USER_PASSWORD }}
+          SUPER_EU_USER_EMAIL: ${{ secrets.SUPER_EU_USER_EMAIL }}
+          SUPER_EU_USER_PASSWORD: ${{ secrets.SUPER_EU_USER_PASSWORD }}
         run: |
           echo "Checking EU credentials..."
 
-          if [ -z "$SUPER_USER_EMAIL" ]; then
+          if [ -z "$SUPER_EU_USER_EMAIL" ]; then
             echo "::error::SUPER_EU_USER_EMAIL is missing or empty"
             exit 1
           fi
           echo "EU email secret: PRESENT"
 
-          if [ -z "$SUPER_USER_PASSWORD" ]; then
+          if [ -z "$SUPER_EU_USER_PASSWORD" ]; then
             echo "::error::SUPER_EU_USER_PASSWORD is missing or empty"
             exit 1
           fi
@@ -67,8 +67,8 @@ jobs:
 
           umask 077
 
-          printf 'SUPER_USER_EMAIL=%s\nSUPER_USER_PASSWORD=%s\n' \
-            "$SUPER_USER_EMAIL" "$SUPER_USER_PASSWORD" \
+          printf 'SUPER_EU_USER_EMAIL=%s\nSUPER_EU_USER_PASSWORD=%s\n' \
+            "$SUPER_EU_USER_EMAIL" "$SUPER_EU_USER_PASSWORD" \
             > e2e/scripts/.env.local
 
           chmod 600 e2e/scripts/.env.local
