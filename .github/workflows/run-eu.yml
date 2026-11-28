@@ -51,13 +51,30 @@ jobs:
           SUPER_USER_EMAIL: ${{ secrets.SUPER_EU_USER_EMAIL }}
           SUPER_USER_PASSWORD: ${{ secrets.SUPER_EU_USER_PASSWORD }}
         run: |
-          test -n "$SUPER_USER_EMAIL"
-          test -n "$SUPER_USER_PASSWORD"
+          echo "Checking EU credentials..."
+
+          if [ -z "$SUPER_USER_EMAIL" ]; then
+            echo "::error::SUPER_EU_USER_EMAIL is missing or empty"
+            exit 1
+          fi
+          echo "EU email secret: PRESENT"
+
+          if [ -z "$SUPER_USER_PASSWORD" ]; then
+            echo "::error::SUPER_EU_USER_PASSWORD is missing or empty"
+            exit 1
+          fi
+          echo "EU password secret: PRESENT"
+
           umask 077
+
           printf 'SUPER_USER_EMAIL=%s\nSUPER_USER_PASSWORD=%s\n' \
             "$SUPER_USER_EMAIL" "$SUPER_USER_PASSWORD" \
             > e2e/scripts/.env.local
+
           chmod 600 e2e/scripts/.env.local
+
+          echo "EU credential file created successfully"
+          echo "EU credential configuration completed"
 
       - name: Make runner executable
         run: chmod +x shoqai/e2e/scripts/run-and-log.sh
