@@ -67,8 +67,24 @@ jobs:
         working-directory: shoqai
         run: ./e2e/scripts/run-and-log.sh --env=prod
 
-      - name: Run EU production tests
+      - name: Configure EU super-user credentials
+        id: eu_credentials
         if: ${{ !cancelled() && steps.setup_complete.outcome == 'success' }}
+        working-directory: shoqai
+        env:
+          SUPER_USER_EMAIL: ${{ secrets.SUPER_EU_USER_EMAIL }}
+          SUPER_USER_PASSWORD: ${{ secrets.SUPER_EU_USER_PASSWORD }}
+        run: |
+          test -n "$SUPER_USER_EMAIL"
+          test -n "$SUPER_USER_PASSWORD"
+          umask 077
+          printf 'SUPER_USER_EMAIL=%s\nSUPER_USER_PASSWORD=%s\n' \
+            "$SUPER_USER_EMAIL" "$SUPER_USER_PASSWORD" \
+            > e2e/scripts/.env.local
+          chmod 600 e2e/scripts/.env.local
+
+      - name: Run EU production tests
+        if: ${{ !cancelled() && steps.eu_credentials.outcome == 'success' }}
         working-directory: shoqai
         run: ./e2e/scripts/run-and-log.sh --env=prod-eu
 
