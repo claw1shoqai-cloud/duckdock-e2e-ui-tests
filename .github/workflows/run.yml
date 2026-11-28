@@ -1,0 +1,77 @@
+name: Run Shoqai E2E
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shoqai-e2e
+  cancel-in-progress: false
+
+jobs:
+  run-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Extract ZIP
+        run: |
+          test -f e2e-ui-tests.zip
+          unzip -q e2e-ui-tests.zip
+          test -f shoqai/package.json
+          test -f shoqai/package-lock.json
+          test -f shoqai/playwright.config.ts
+          test -f shoqai/e2e/scripts/run-and-log.sh
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22.17.1"
+          cache: npm
+          cache-dependency-path: shoqai/package-lock.json
+
+      - name: Install npm modules
+        working-directory: shoqai
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: shoqai
+        run: npx playwright install --with-deps chromium
+
+      - name: Configure super-user credentials
+        working-directory: shoqai
+        env:
+          SUPER_USER_EMAIL: ${{ secrets.SUPER_USER_EMAIL }}
+          SUPER_USER_PASSWORD: ${{ secrets.SUPER_USER_PASSWORD }}
+        run: |
+          test -n "$SUPER_USER_EMAIL"
+          test -n "$SUPER_USER_PASSWORD"
+          umask 077
+          printf 'SUPER_USER_EMAIL=%s\nSUPER_USER_PASSWORD=%s\n' \
+            "$SUPER_USER_EMAIL" "$SUPER_USER_PASSWORD" \
+            > e2e/scripts/.env.local
+          chmod 600 e2e/scripts/.env.local
+
+      - name: Make runner executable
+        id: setup_complete
+        run: chmod +x shoqai/e2e/scripts/run-and-log.sh
+
+      - name: Run US production tests
+        working-directory: shoqai
+        run: ./e2e/scripts/run-and-log.sh --env=prod
+
+      - name: Run EU production tests
+        if: ${{ !cancelled() && steps.setup_complete.outcome == 'success' }}
+        working-directory: shoqai
+        run: ./e2e/scripts/run-and-log.sh --env=prod-eu
+
+      - name: Clean up credentials
+        if: always()
+        run: rm -f shoqai/e2e/scripts/.env.local
