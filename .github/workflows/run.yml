@@ -3,7 +3,7 @@ name: Run Shoqai E2E
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "27 * * * *"
 
 permissions:
   contents: read
